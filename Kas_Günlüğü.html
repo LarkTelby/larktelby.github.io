@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Kas Günlüğü</title>
+<meta name="claude:search" content="Telefonda kullanılan bir antrenman günlüğü. Egzersiz, set, kilo ve tekrar girilir; o gün hangi kas başının ne kadar çalıştığı renkli çubuklarla görünür.">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17202b;--mut:#5d6977;--line:#d5dce3;--acc:#2450d8;--max:#d92d4a;--hi:#ee8a18;--lo:#8ba3b8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121a24;--card:#1b2533;--ink:#e9eef5;--mut:#98a6b7;--line:#2e3b4d;--acc:#6f93ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121a24;--card:#1b2533;--ink:#e9eef5;--mut:#98a6b7;--line:#2e3b4d;--acc:#6f93ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1,h2{font-family:'Barlow Condensed',system-ui,sans-serif;margin:0 0 10px}h1{font-size:34px}h2{font-size:23px;margin-top:22px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-width:0}
+button{cursor:pointer;font-weight:600}.go{background:var(--acc);color:#fff;border:0;margin-top:8px}
+.set{display:grid;grid-template-columns:44px 1fr 1fr 44px;gap:6px;margin-top:6px;align-items:center}
+.mut{color:var(--mut);font-size:14px}.box{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.row button{width:auto;padding:4px 10px}
+header,.two,.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;margin-bottom:8px}header h1{margin:0;font-size:28px}main{padding:10px 12px}input,select,button{padding:7px}.set{margin-top:4px}.box{padding:7px 10px;margin-bottom:5px}.two .go,.two button{margin:6px 0 0}[aria-pressed=true]{background:var(--acc);color:#fff}[hidden]{display:none!important}
+canvas{display:block;width:100%;height:56vh;min-height:320px;background:#0b0f16;border-radius:12px;touch-action:none;cursor:grab}.tools{grid-template-columns:repeat(4,1fr);margin:6px 0}.chip{display:inline-block;width:auto;font-size:14px;padding:4px 9px;margin:0 4px 4px 0;border-width:2px}
+html,body{overflow-x:hidden;overscroll-behavior-x:none;max-width:100%}body{touch-action:pan-y}input,select{font-size:16px}input[type=date]{-webkit-appearance:none;appearance:none;min-height:40px}header,.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two.three{grid-template-columns:repeat(3,minmax(0,1fr))}.wk .row input{width:56px;padding:3px;text-align:center}.bar{height:8px;background:var(--line);border-radius:4px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}:root{height:100%}
+main{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;scrollbar-width:none}main::-webkit-scrollbar{display:none}
+summary{font-weight:600;padding:10px 0;cursor:pointer}canvas{height:46vh;touch-action:none;margin-top:12px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin-top:6px}.days button{padding:8px 0;font-size:14px}
+</style></head><body><main>
+<header><h1>Kas Günlüğü</h1><input type="date" id="date" aria-label="Tarih"></header>
+<div class="two"><button id="t1" aria-pressed="true">Antrenman</button><button id="t3" aria-pressed="false">Haftalık</button></div>
+<section id="p3" class="wk" hidden><div class="row"><button id="prev" aria-label="Önceki hafta">‹</button><b id="range"></b><button id="next" aria-label="Sonraki hafta">›</button></div><p class="mut">Hedef başlangıç olarak haftada 10 set. Sağdaki kutudan değiştirebilirsin. Dolaylı çalışma yarım set sayılır.</p><div id="week"></div></section>
+<div id="jswarn" class="box" style="border:2px solid var(--max);color:var(--max);font-weight:600">Bu önizleyici JavaScript'i engelliyor (ör. iPhone Dosyalar QuickLook). Çalıştırmak için dosyayı Netlify Drop / GitHub Pages gibi bir adrese yükleyip Safari'de açın.</div>
+<section id="p1">
+<div class="two three"><button id="k0">Üst Vücut</button><button id="k1">Bacak</button><button id="k2">Karın</button></div>
+<select id="ex" aria-label="Egzersiz"></select>
+<p class="mut" id="last"></p>
+<div class="set mut"><span>Set</span><span>Kg (Ek Ağırlık)</span><span>Tekrar / Sn</span></div>
+<div id="sets"></div>
+<div class="two"><button id="addSet">Set Ekle</button><button class="go" id="save">Kaydet</button></div>
+<button id="cancel" style="margin-top:6px" hidden>Düzeltmekten Vazgeç</button>
+<button id="drop" style="margin-top:6px">↓ Drop Set Ekle</button>
+<p class="mut" id="status" role="status"></p>
+<details open><summary>O Günün Antrenmanları</summary><div id="log"></div></details>
+<div class="two" style="margin-top:6px"><button id="exp">Yedek İndir</button><button id="imp">Yedek Yükle</button><input type="file" id="impf" accept=".json,application/json" hidden></div>
+</section>
+
+<section id="p2">
+<canvas id="c" aria-label="3D kas modeli"></canvas>
+<div class="tools"><button id="front">Ön</button><button id="back">Arka</button><button id="zin" aria-label="Yakınlaştır">+</button><button id="zout" aria-label="Uzaklaştır">−</button></div>
+<p class="mut" id="info">Yana sürükle: döndür. İki parmakla zoom. Kasa dokun: adını gör.</p>
+<p class="mut"><b style="color:var(--max)">● Maksimum</b> <b style="color:var(--hi)">● Yüksek</b> <b style="color:var(--lo)">● Az</b></p>
+<div id="muscles"></div>
+<p class="mut">Yaklaşık tahmindir. Sayılar etkili set: maksimum 1, yüksek 0,5, az 0,25.</p>
+</section>
+</main>
+<script>
+const M={uc:'Üst göğüs',gc:'Orta ve alt göğüs',on:'Ön omuz',yan:'Yan omuz',ark:'Arka omuz',bu:'Biceps uzun baş',bk:'Biceps kısa baş',br:'Brachialis',brr:'Brachioradialis (ön kol)',tu:'Triceps long head',tl:'Triceps lateral head',tm:'Triceps medial head',lat:'Kanat (lat)',os:'Orta sırt (rhomboid, orta trapez)',ut:'Üst trapez',as:'Alt sırt',ka:'Karın (rectus abdominis)',ob:'Yan karın (oblik)',hf:'Hip flexor (iliopsoas)',qr:'Quadriceps: rectus femoris',qv:'Quadriceps: vastuslar',ham:'Hamstring',gm:'Kalça (gluteus maximus)',gmd:'Kalça (gluteus medius)',add:'İç bacak (adductor)',gas:'Baldır (gastrocnemius)',sol:'Baldır (soleus)'};
+// ad | maksimum | yüksek | az
+const E=`Barfiks (düz tutuş)|lat|os br brr bu|bk ark ka
+Barfiks (hammer tutuş)|lat br|bu bk brr os|ark ka
+Chin-up (ters tutuş)|lat bk bu|br os|brr ark ka gc
+Lat pulldown|lat|os br bu bk|ark brr
+Makine row|os lat|ark br bu bk|brr ut
+Seated row|os lat|ark br bu bk|brr ut as
+Şınav|gc|uc on tl tm ka|tu ob
+Şınav (ayak yüksekte, 30 cm)|gc uc|on tl tm ka|tu ob
+Bench press|gc|uc on tl tm|tu
+Incline press|uc|on gc tl tm|tu
+Dips|gc tl tm|on uc tu|
+Shoulder press|on|yan tl tm uc|tu ut
+Lateral raise|yan|ut on|ark
+Lateral raise (smith)|yan|ut on|ark
+Reverse pec deck|ark|os|ut yan tu
+Barbell / dumbbell curl|bk bu|br|brr on
+Incline curl|bu|bk br|brr
+Hammer curl|br brr|bu|bk
+Triceps pushdown|tl|tm tu|
+Overhead triceps extension|tu|tl tm|
+Squat|qv gm|add|qr as ham
+Leg press|qv|gm add|qr ham
+Leg extension|qr qv||
+Yatarak leg curl|ham|gas|
+Romanian deadlift|ham gm|as add|os ut lat
+Hip thrust|gm|ham|qv add gmd as
+Abductor makinesi|gmd|gm|
+Adductor makinesi|add||
+Calf raise (smith)|gas|sol|
+Plank (saniye gir)|ka|ob|on qr gm
+Side plank (saniye gir)|ob|gmd|ka yan
+Asılı diz çekme|ka hf|ob qr|brr lat`.split('\n').map(l=>{const[n,...g]=l.split('|');const w={};g.forEach((s,i)=>s.split(' ').filter(Boolean).forEach(k=>w[k]=[1,.5,.25][i]));return{n,w}});
+const $=i=>document.getElementById(i),KEY='kas-log';$('jswarn')?.remove();
+let logs=[],col=null,ready=false;
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+const now=new Date();$('date').value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const catOf=n=>/^(Plank|Side plank|Asılı)/.test(n)?2:/^(Squat|Leg|Yatarak|Romanian|Hip thrust|Glute|Abductor|Adductor|Calf)/.test(n)?1:0;
+function setCat(c){$('ex').textContent='';E.filter(e=>catOf(e.n)===c).forEach(e=>$('ex').add(new Option(e.n)));[0,1,2].forEach(i=>{$('k'+i).setAttribute('aria-pressed',i===c);$('k'+i).onclick=()=>{setCat(i);if(!editId)prefill()}})}
+setCat(0);
+function renum(){let n=0;for(const c of $('sets').children)c.firstChild.textContent=c.dataset.drop?'↓':++n}
+function addSet(kg='',rep=12,drop){const r=el('div',null,'set');if(drop)r.dataset.drop=1;r.append(el('b'));
+for(const[v,a]of[[kg,'Kg'],[rep,'Tekrar']]){const i=el('input');i.type='number';i.min=0;i.step='any';i.inputMode='decimal';i.value=v;i.placeholder=a==='Kg'?'0':'';i.setAttribute('aria-label',a);r.append(i)}
+const x=el('button','×');x.setAttribute('aria-label','Seti sil');x.onclick=()=>{r.remove();renum()};r.append(x);$('sets').append(r);renum()}
+const fmt=s=>s.map((x,i)=>(i?x.drop?' ↓ ':', ':'')+(x.kg?x.kg+' kg × ':'')+x.r).join('');
+const ns=l=>l.s.filter(x=>!x.drop).length;
+function prefill(){const p=logs.filter(l=>l.ex===$('ex').value).sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t)[0];
+$('last').textContent=p?`Son kayıt (${p.d.split('-').reverse().join('.')}): ${fmt(p.s)}`:'Bu egzersiz için henüz kayıt yok.';
+$('sets').textContent='';(p?p.s:[{},{},{}]).forEach(x=>addSet(x.kg||'',x.r??12,x.drop))}
+function render(){week();const day=logs.filter(l=>l.d===$('date').value).sort((a,b)=>a.t-b.t);
+$('log').textContent='';if(!day.length)$('log').append(el('p','Bu gün boş. Yukarıdan ilk egzersizini ekle.','mut'));
+const tot={};
+for(const l of day){const b=el('div',null,'box'),h=el('div',null,'row'),x=el('button','Sil'),y=el('button','Düzelt'),btns=el('span');btns.append(y,' ',x);h.append(el('b',l.ex),btns);y.onclick=()=>startEdit(l);b.append(h,el('div',fmt(l.s),'mut'));$('log').append(b);
+x.onclick=()=>{if(x.textContent==='Sil'){x.textContent='Emin misin?';return}remove(l.id)};
+const e=E.find(e=>e.n===l.ex);if(e)for(const k in e.w){const t=tot[k]||={top:0,n:0};t.top=Math.max(t.top,e.w[k]);t.n+=e.w[k]*ns(l)}}
+dayTot=tot;show()}
+let levels={},sel=null,rot=0,dist=13,ty=3.8,R,S,C,G;const parts=[];
+const col3=k=>{const t=levels[k];return !t?0x8e3b3f:t.top===1?0xff2448:t.top===.5?0xff9412:0x3aa0ff};
+const hexRgb=h=>[((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255];
+let gl=null,prog=null,meshes=[],texGL=null,bumpGL=null,uLoc={};
+
+function draw(){
+  if(!gl)return;
+  const c=$('c'),dpr=Math.min(devicePixelRatio||1,2),w=Math.round(c.clientWidth*dpr),h=Math.round(c.clientHeight*dpr);
+  if(!w||!h)return;
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  gl.viewport(0,0,w,h);
+  gl.clearColor(0.043,0.059,0.086,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+  const asp=w/h,fov=34*Math.PI/180,f=1/Math.tan(fov/2),near=.1,far=100,nf=1/(near-far);
+  const P=[f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0];
+  const cr=Math.cos(rot),sr=Math.sin(rot);
+  // View * Model(rotY) : camera at (px, ty, dist) looking at (px, ty, 0)
+  const V=[cr,0,-sr,0, 0,1,0,0, sr,0,cr,0, -px,-ty,-dist,1];
+  // VP = P * V (column-major)
+  const VP=new Float32Array(16);
+  for(let col=0;col<4;col++)for(let row=0;row<4;row++){
+    let s=0;for(let k=0;k<4;k++)s+=P[k*4+row]*V[col*4+k];VP[col*4+row]=s;
+  }
+  gl.uniformMatrix4fv(uLoc.vp,false,VP);
+  gl.uniformMatrix4fv(uLoc.rot,false,new Float32Array([cr,0,-sr,0, 0,1,0,0, sr,0,cr,0, 0,0,0,1]));
+  gl.uniform3f(uLoc.eye,px,ty,dist);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texGL);gl.uniform1i(uLoc.tex,0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bumpGL);gl.uniform1i(uLoc.bump,1);
+
+  for(const m of meshes){
+    gl.uniform3f(uLoc.sc,m.sx,m.sy,m.sz);
+    gl.uniform3f(uLoc.off,m.ox,m.oy,m.oz);
+    gl.uniform1f(uLoc.rz,m.rz||0);
+    gl.uniform1f(uLoc.rx,m.rx||0);
+    gl.uniform1f(uLoc.useTex,m.useTex?1:0);
+    gl.uniform1f(uLoc.rough,m.rough);
+    gl.uniform1f(uLoc.sel,m.k&&sel===m.k?1:0);
+    gl.uniform3fv(uLoc.tint,m.tint);
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);
+    gl.vertexAttribPointer(uLoc.pos,3,gl.FLOAT,false,44,0);
+    gl.vertexAttribPointer(uLoc.norm,3,gl.FLOAT,false,44,12);
+    gl.vertexAttribPointer(uLoc.uv,2,gl.FLOAT,false,44,24);
+    gl.vertexAttribPointer(uLoc.col,3,gl.FLOAT,false,44,32);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
+    gl.drawElements(gl.TRIANGLES,m.cnt,gl.UNSIGNED_SHORT,0);
+  }
+}
+
+function colorize(m,hex,tendonHex=0xd8d0c2){
+  const c=hexRgb(hex),n=hexRgb(tendonHex),d=m.vdata,tm=m.tm;
+  for(let i=0;i<tm.length;i++){
+    const f=tm[i],o=i*11+8;
+    d[o]=c[0]+(n[0]-c[0])*f;
+    d[o+1]=c[1]+(n[1]-c[1])*f;
+    d[o+2]=c[2]+(n[2]-c[2])*f;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);
+  gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
+}
+
+function paint(){for(const m of parts)colorize(m,col3(m.k));draw()}
+function pick(k){sel=k;const t=levels[k];$('info').textContent=M[k]+': '+(!t?(view===3?'bu hafta':'bugün')+' çalışmadı':(t.top===1?'Maksimum':t.top===.5?'Yüksek':'Az')+', '+(+t.n.toFixed(2))+' etkili set');paint()}
+
+function init3d(){
+  if(R)return;
+  const c=$('c');
+  gl=c.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:true})||c.getContext('experimental-webgl',{antialias:true,alpha:true,preserveDrawingBuffer:true});
+  if(!gl){$('info').textContent='Bu cihaz 3D görünümü açamadı.';return}
+  R=gl;
+
+  const vs=`attribute vec3 aPos,aNorm,aCol;attribute vec2 aUv;
+  uniform mat4 uVP,uRot;uniform vec3 uSc,uOff;uniform float uRz,uRx;
+  varying vec3 vN,vW,vC;varying vec2 vUv;
+  void main(){
+    vec3 p=aPos*uSc;
+    if(uRz!=0.0){float cz=cos(uRz),sz=sin(uRz);p.xy=mat2(cz,sz,-sz,cz)*p.xy;}
+    if(uRx!=0.0){float cx=cos(uRx),sx=sin(uRx);p.yz=mat2(cx,sx,-sx,cx)*p.yz;}
+    p+=uOff;
+    vec3 n=aNorm/uSc;
+    if(uRz!=0.0){float cz=cos(uRz),sz=sin(uRz);n.xy=mat2(cz,sz,-sz,cz)*n.xy;}
+    if(uRx!=0.0){float cx=cos(uRx),sx=sin(uRx);n.yz=mat2(cx,sx,-sx,cx)*n.yz;}
+    vW=(uRot*vec4(p,1.0)).xyz;
+    vN=normalize((uRot*vec4(n,0.0)).xyz);
+    vC=aCol;vUv=aUv;
+    gl_Position=uVP*vec4(p,1.0);
+  }`;
+  const fs=`precision mediump float;
+  varying vec3 vN,vW,vC;varying vec2 vUv;
+  uniform vec3 uEye,uTint;uniform float uTexOn,uRough,uSel;
+  uniform sampler2D uTex,uBump;
+  vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
+  void main(){
+    vec3 N=normalize(gl_FrontFacing?vN:-vN);
+    vec3 V=normalize(uEye-vW);
+    vec3 base=vC*uTint;
+    if(uTexOn>0.5){
+      base*=texture2D(uTex,vUv).rgb;
+      float b0=texture2D(uBump,vUv).r;
+      float bx=texture2D(uBump,vUv+vec2(0.004,0.0)).r;
+      float by=texture2D(uBump,vUv+vec2(0.0,0.004)).r;
+      vec3 pert=normalize(vec3((b0-bx)*2.2,(b0-by)*0.8,1.0));
+      N=normalize(N+vec3(pert.x,pert.y,0.0)*0.28);
+    }
+    vec3 hemi=mix(vec3(0.09,0.11,0.14),vec3(0.86,0.91,1.0),N.y*0.5+0.5)*0.55;
+    vec3 L1=normalize(vec3(4.0,9.0,7.0)),L2=normalize(vec3(-5.0,5.0,5.0)),L3=normalize(vec3(0.0,7.0,-8.0)),L4=normalize(vec3(3.0,3.0,-7.0));
+    float d1=max(dot(N,L1),0.0),d2=max(dot(N,L2),0.0),d3=max(dot(N,L3),0.0),d4=max(dot(N,L4),0.0);
+    vec3 H1=normalize(L1+V),H3=normalize(L3+V);
+    float sp=mix(36.0,12.0,uRough);
+    float spec1=pow(max(dot(N,H1),0.0),sp)*(1.0-uRough)*0.55;
+    float spec3=pow(max(dot(N,H3),0.0),sp)*(1.0-uRough)*0.45;
+    float rim=pow(1.0-max(dot(N,V),0.0),3.0)*0.32;
+    vec3 lit=base*(hemi+d1*vec3(1.0,.96,.92)*.92+d2*vec3(.62,.77,1.0)*.42+d3*vec3(1.0,.82,.72)*.78+d4*vec3(.76,.84,1.0)*.34);
+    lit+=vec3(1.0,.97,.94)*spec1+vec3(1.0,.84,.74)*spec3+vec3(.65,.78,1.0)*rim*base;
+    if(uSel>0.5)lit+=vec3(0.28,0.28,0.28);
+    gl_FragColor=vec4(aces(lit),1.0);
+  }`;
+
+  const comp=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  prog=gl.createProgram();gl.attachShader(prog,comp(gl.VERTEX_SHADER,vs));gl.attachShader(prog,comp(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+  uLoc={
+    pos:gl.getAttribLocation(prog,'aPos'),norm:gl.getAttribLocation(prog,'aNorm'),
+    uv:gl.getAttribLocation(prog,'aUv'),col:gl.getAttribLocation(prog,'aCol'),
+    vp:gl.getUniformLocation(prog,'uVP'),rot:gl.getUniformLocation(prog,'uRot'),
+    sc:gl.getUniformLocation(prog,'uSc'),off:gl.getUniformLocation(prog,'uOff'),
+    rz:gl.getUniformLocation(prog,'uRz'),rx:gl.getUniformLocation(prog,'uRx'),
+    eye:gl.getUniformLocation(prog,'uEye'),tint:gl.getUniformLocation(prog,'uTint'),
+    useTex:gl.getUniformLocation(prog,'uTexOn'),rough:gl.getUniformLocation(prog,'uRough'),
+    sel:gl.getUniformLocation(prog,'uSel'),tex:gl.getUniformLocation(prog,'uTex'),bump:gl.getUniformLocation(prog,'uBump')
+  };
+  gl.enableVertexAttribArray(uLoc.pos);gl.enableVertexAttribArray(uLoc.norm);
+  gl.enableVertexAttribArray(uLoc.uv);gl.enableVertexAttribArray(uLoc.col);
+  gl.enable(gl.DEPTH_TEST);
+
+  // Procedural 512x512 myofibril striation + bump textures
+  const tc=document.createElement('canvas');tc.width=tc.height=512;const x2=tc.getContext('2d');
+  const bc=document.createElement('canvas');bc.width=bc.height=512;const b2=bc.getContext('2d');
+  if(x2&&b2){
+    x2.fillStyle='#ffffff';x2.fillRect(0,0,512,512);
+    b2.fillStyle='#808080';b2.fillRect(0,0,512,512);
+    for(let i=0;i<512;i+=24){
+      const g=x2.createLinearGradient(i,0,i+24,0);
+      g.addColorStop(0,'rgba(90,90,90,0.34)');g.addColorStop(0.25,'rgba(255,255,255,0)');
+      g.addColorStop(0.75,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(90,90,90,0.34)');
+      x2.fillStyle=g;x2.fillRect(i,0,24,512);
+      const bg=b2.createLinearGradient(i,0,i+24,0);
+      bg.addColorStop(0,'rgba(40,40,40,0.55)');bg.addColorStop(0.5,'rgba(220,220,220,0.45)');bg.addColorStop(1,'rgba(40,40,40,0.55)');
+      b2.fillStyle=bg;b2.fillRect(i,0,24,512);
+    }
+    for(let i=0;i<512;i+=4){
+      const w=1+(i%3===0?1:0);
+      x2.strokeStyle=i%8===0?'rgba(105,105,105,0.42)':'rgba(155,155,155,0.28)';
+      x2.lineWidth=w;x2.beginPath();x2.moveTo(i,0);x2.bezierCurveTo(i+3,170,i-3,340,i,512);x2.stroke();
+      b2.strokeStyle=i%8===0?'rgba(55,55,55,0.55)':'rgba(195,195,195,0.38)';
+      b2.lineWidth=w;b2.beginPath();b2.moveTo(i,0);b2.bezierCurveTo(i+3,170,i-3,340,i,512);b2.stroke();
+    }
+  }
+  const mkTex=cv=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.generateMipmap(gl.TEXTURE_2D);return t};
+  texGL=mkTex(tc);bumpGL=mkTex(bc);
+
+  // Lightweight Vec3 & Catmull-Rom spline helpers
+  const V=(x,y,z)=>Array.isArray(x)?{x:x[0],y:x[1],z:x[2]}:{x,y,z};
+  const vadd=(a,b)=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z});
+  const vsub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+  const vmul=(a,s)=>({x:a.x*s,y:a.y*s,z:a.z*s});
+  const vdot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+  const vcross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+  const vlen=a=>Math.hypot(a.x,a.y,a.z)||1;
+  const vnorm=a=>vmul(a,1/vlen(a));
+  const cm=(p0,p1,p2,p3,t)=>{const t2=t*t,t3=t2*t;return{
+    x:.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
+    y:.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3),
+    z:.5*((2*p1.z)+(-p0.z+p2.z)*t+(2*p0.z-5*p1.z+4*p2.z-p3.z)*t2+(-p0.z+3*p1.z-3*p2.z+p3.z)*t3)
+  }};
+  const splinePt=(pts,u)=>{
+    const n=pts.length-1,f=Math.max(0,Math.min(n-.0001,u*n)),i=Math.floor(f),t=f-i;
+    return cm(pts[Math.max(0,i-1)],pts[i],pts[Math.min(n,i+1)],pts[Math.min(n,i+2)],t);
+  };
+
+  function buildNormals(pos,idx){
+    const nrm=new Float32Array(pos.length);
+    for(let i=0;i<idx.length;i+=3){
+      const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+      const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2];
+      const vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      nrm[a]+=nx;nrm[a+1]+=ny;nrm[a+2]+=nz;
+      nrm[b]+=nx;nrm[b+1]+=ny;nrm[b+2]+=nz;
+      nrm[c]+=nx;nrm[c+1]+=ny;nrm[c+2]+=nz;
+    }
+    for(let i=0;i<nrm.length;i+=3){const l=Math.hypot(nrm[i],nrm[i+1],nrm[i+2])||1;nrm[i]/=l;nrm[i+1]/=l;nrm[i+2]/=l}
+    return nrm;
+  }
+
+  function makeMesh(pos,uv,idx,nrm,tm,colHex,opts={}){
+    const vc=pos.length/3,vdata=new Float32Array(vc*11);
+    for(let i=0;i<vc;i++){
+      const o=i*11;
+      vdata[o]=pos[i*3];vdata[o+1]=pos[i*3+1];vdata[o+2]=pos[i*3+2];
+      vdata[o+3]=nrm[i*3];vdata[o+4]=nrm[i*3+1];vdata[o+5]=nrm[i*3+2];
+      vdata[o+6]=uv[i*2];vdata[o+7]=uv[i*2+1];
+      vdata[o+8]=1;vdata[o+9]=1;vdata[o+10]=1;
+    }
+    let minX=1e9,minY=1e9,minZ=1e9,maxX=-1e9,maxY=-1e9,maxZ=-1e9;
+    for(let i=0;i<pos.length;i+=3){
+      if(pos[i]<minX)minX=pos[i];if(pos[i]>maxX)maxX=pos[i];
+      if(pos[i+1]<minY)minY=pos[i+1];if(pos[i+1]>maxY)maxY=pos[i+1];
+      if(pos[i+2]<minZ)minZ=pos[i+2];if(pos[i+2]>maxZ)maxZ=pos[i+2];
+    }
+    const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,vdata,gl.STATIC_DRAW);
+    const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+    const sc=opts.sc||[1,1,1],off=opts.off||[0,0,0];
+    const m={vb,ib,cnt:idx.length,vdata,tm:tm||new Float32Array(vc),pos,idx,
+      aabb:[minX,minY,minZ,maxX,maxY,maxZ],
+      sx:sc[0],sy:sc[1],sz:sc[2],ox:off[0],oy:off[1],oz:off[2],rz:opts.rz||0,rx:opts.rx||0,
+      useTex:!!opts.useTex,rough:opts.rough??.58,tint:opts.useTex?[1,1,1]:hexRgb(colHex),k:opts.k||0};
+    if(tm)colorize(m,colHex);
+    meshes.push(m);
+    if(m.k)parts.push(m);
+    return m;
+  }
+
+  function makeSphere(r,segU,segV){
+    const pos=[],uv=[],idx=[];
+    for(let y=0;y<=segV;y++){
+      const v=y/segV,th=v*Math.PI,st=Math.sin(th),ct=Math.cos(th);
+      for(let x=0;x<=segU;x++){
+        const u=x/segU,ph=u*Math.PI*2;
+        pos.push(-r*Math.cos(ph)*st,r*ct,r*Math.sin(ph)*st);uv.push(u,v);
+        if(y<segV&&x<segU){const a=y*(segU+1)+x,b=a+segU+1;idx.push(a,b,a+1,b,b+1,a+1)}
+      }
+    }
+    return{pos,uv,idx,nrm:buildNormals(pos,idx)};
+  }
+  function makeCyl(rTop,rBot,h,seg){
+    const pos=[],uv=[],idx=[],hy=h/2;
+    for(let y=0;y<=1;y++){
+      const r=y?rBot:rTop,py=y?-hy:hy;
+      for(let x=0;x<=seg;x++){const a=x/seg*Math.PI*2;pos.push(Math.cos(a)*r,py,Math.sin(a)*r);uv.push(x/seg,y)}
+    }
+    for(let x=0;x<seg;x++){const a=x,b=x+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
+    return{pos,uv,idx,nrm:buildNormals(pos,idx)};
+  }
+  const sph=makeSphere(1,22,16);
+  const add=(g,col,off=[0,0,0],sc=[1,1,1],rough=.58,rz=0,rx=0)=>makeMesh(g.pos,g.uv,g.idx,g.nrm,null,col,{off,sc,rough,rz,rx});
+
+  // Pedestal ring under feet
+  (function(){
+    const pos=[],uv=[],idx=[],seg=48,r1=1.15,r2=1.35;
+    for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a);pos.push(cs*r1,.04,sn*r1,cs*r2,.04,sn*r2);uv.push(i/seg,0,i/seg,1);if(i<seg){const o=i*2;idx.push(o,o+2,o+1,o+1,o+2,o+3)}}
+    makeMesh(pos,uv,idx,buildNormals(pos,idx),null,0x223048,{rough:.9});
+  })();
+
+  const fascia=0x1e232c,bone=0x3f4654,tendonCol=0xc8c0b2;
+  // Sculpted elliptical torso core
+  (function(){
+    const sl=[[3.42,.18,.14,0],[3.58,.46,.25,-.01],[3.85,.54,.29,-.02],[4.22,.46,.24,.01],[4.65,.47,.25,.01],[5.15,.58,.30,.02],[5.65,.68,.32,.01],[5.98,.62,.27,0],[6.20,.26,.20,0],[6.74,.17,.17,.01]];
+    const seg=32,pos=[],uv=[],idx=[];
+    for(let i=0;i<sl.length;i++){
+      const[y,rx,rz,zo]=sl[i];
+      for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2,fb=Math.sin(a)<0?.86:1;pos.push(Math.cos(a)*rx,y,Math.sin(a)*rz*fb+zo);uv.push(j/seg,i/sl.length);if(i<sl.length-1&&j<seg){const o=i*(seg+1)+j,u=o+seg+1;idx.push(o,u,o+1,u,u+1,o+1)}}
+    }
+    makeMesh(pos,uv,idx,buildNormals(pos,idx),null,fascia,{rough:.78});
+  })();
+
+  // Head, neck, sternum, linea alba, thoracolumbar fascia
+  add(sph,bone,[0,7.14,-.03],[.32,.40,.37],.55);
+  add(sph,bone,[0,6.92,.09],[.22,.22,.25],.55);
+  add(sph,bone,[0,6.83,.18],[.11,.08,.12],.55);
+  add(sph,bone,[0,7.08,.28],[.05,.10,.09],.5);
+  add(sph,bone,[0,7.19,.24],[.22,.05,.12],.5);
+  add(makeCyl(.038,.025,.62,12),tendonCol,[0,5.68,.32],[1,1,.55],.4);
+  add(makeCyl(.022,.015,1.52,10),tendonCol,[0,4.55,.28],[1,1,.45],.42);
+  add(sph,tendonCol,[0,4.28,-.26],[.26,.54,.07],.42);
+
+  const limb=(a,b,r1,r2,col=fascia)=>{
+    const va=V(a),vb=V(b),d=vsub(vb,va),len=vlen(d),mid=vmul(vadd(va,vb),.5);
+    const dn=vnorm(d),rz=Math.atan2(dn.x,dn.y),rx=-Math.asin(Math.max(-1,Math.min(1,dn.z)));
+    add(makeCyl(r2,r1,len,16),col,[mid.x,mid.y,mid.z],[1,1,1],.72,-rz,rx);
+  };
+  for(const s of[1,-1]){
+    limb([.05*s,6.12,.21],[.86*s,6.04,.07],.045,.04,tendonCol);
+    add(sph,bone,[.31*s,7.06,-.02],[.05,.11,.07],.55);
+    limb([.62*s,5.95,0],[1.02*s,5.85,0],.15,.14);
+    limb([1.02*s,5.85,0],[1.28*s,4.70,0],.12,.085);
+    limb([1.28*s,4.70,0],[1.54*s,3.45,0],.095,.058);
+    add(sph,tendonCol,[1.28*s,4.70,-.06],[.08,.09,.07],.45);
+    add(sph,tendonCol,[1.54*s,3.44,.01],[.07,.05,.05],.45);
+    add(sph,bone,[1.58*s,3.26,.02],[.09,.14,.055],.58,.18*s);
+    add(sph,bone,[1.61*s,3.04,.02],[.08,.14,.045],.58,.15*s);
+    add(sph,bone,[1.49*s,3.24,.08],[.04,.09,.04],.58,-.35*s);
+    limb([.36*s,3.70,0],[.42*s,2.05,0],.23,.13);
+    limb([.42*s,2.05,0],[.46*s,.30,0],.12,.075);
+    add(sph,tendonCol,[.42*s,2.04,.17],[.09,.10,.06],.4);
+    limb([.42*s,1.98,.15],[.44*s,1.72,.13],.055,.04,tendonCol);
+    limb([.64*s,3.52,-.02],[.55*s,2.08,.02],.05,.035,tendonCol);
+    limb([.46*s,1.02,-.09],[.46*s,.26,-.12],.055,.032,tendonCol);
+    add(sph,bone,[.46*s,.30,0],[.09,.07,.09],.55);
+    add(sph,bone,[.47*s,.14,-.04],[.10,.10,.12],.58);
+    add(sph,bone,[.48*s,.12,.18],[.13,.08,.26],.58);
+  }
+
+  const arm=y=>[y>4.7?1.02+(5.85-y)*.23:1.28+(4.7-y)*.21,y,0];
+  const leg=y=>[y>2.05?.36+(3.7-y)*.036:.42+(2.05-y)*.023,y,0];
+  const to=y=>[0,y,0];
+  const smoothstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
+
+  function muscle(k,w,d,axis,cc,tf,pp,pts,opts={}){
+    const vp=pts.map(V),N=32,M2=22,pos=[],uv=[],idx=[],tm=[],ex=Math.log(.5)/Math.log(cc);
+    const shape=opts.shape||'round',uvU=opts.uvU||2,ws=opts.wScale||[1,1],ds=opts.dScale||[1,1];
+    for(let i=0;i<=N;i++){
+      const t=i/N,P=splinePt(vp,t),P2=splinePt(vp,Math.min(1,t+.005)),P1=splinePt(vp,Math.max(0,t-.005));
+      const Tn=vnorm(vsub(P2,P1));
+      const ax=V(axis(P.y));
+      let n=vsub(P,ax);n=vnorm(vsub(n,vmul(Tn,vdot(n,Tn))));
+      const b=vnorm(vcross(Tn,n));
+      const f=Math.pow(Math.sin(Math.PI*Math.pow(.025+.95*t,ex)),pp);
+      const wf=w*f*(ws[0]+(ws[1]-ws[0])*t),df=d*f*(ds[0]+(ds[1]-ds[0])*t);
+      const tend=tf>0?Math.max(1-smoothstep(0,tf,t),smoothstep(1-tf,1,t)):0;
+      for(let j=0;j<=M2;j++){
+        const a=j/M2*Math.PI*2;let cx=Math.cos(a),sn=Math.sin(a);
+        if(shape==='flat'){sn=sn<0?sn*.32:Math.pow(sn,.78);}
+        else if(shape==='arch'){sn=sn<0?sn*.22:Math.pow(sn,.68);cx=Math.sign(cx)*Math.pow(Math.abs(cx),.88);}
+        else if(shape==='ridge'){sn=sn<0?sn*.55:Math.pow(sn,.85)*(1+.18*Math.exp(-cx*cx*6));}
+        const q=vadd(P,vadd(vmul(b,cx*wf),vmul(n,sn*df)));
+        pos.push(q.x,q.y,q.z);uv.push(j/M2*uvU,t);tm.push(tend);
+        if(i<N&&j<M2){const o=i*(M2+1)+j,u=o+M2+1;idx.push(o,u,o+1,u,u+1,o+1)}
+      }
+    }
+    const nrm=buildNormals(pos,idx),colHex=k?col3(k):0x633236;
+    for(const s of[1,-1])makeMesh(pos,uv,idx,nrm,tm,colHex,{sc:[s,1,1],useTex:true,rough:k?.42:.52,k});
+  }
+
+  const MDEF=[
+    ['uc',.155,.088,0,.46,.08,.34,'6,605,33 30,602,38 62,590,32 90,576,17',{shape:'arch',wScale:[1.2,.65],uvU:3}],
+    ['gc',.285,.105,0,.44,.08,.34,'5,556,35 28,554,44 62,560,38 92,573,16',{shape:'arch',wScale:[1.25,.6],uvU:3}],
+    ['on',.152,.128,1,.45,.10,.50,'66,612,12 92,598,19 109,572,17 115,542,7',{shape:'round',uvU:2}],
+    ['yan',.176,.122,1,.45,.10,.50,'78,618,-1 108,598,0 119,568,0 118,536,0',{shape:'round',uvU:2}],
+    ['ark',.152,.122,1,.45,.10,.50,'64,608,-18 94,596,-21 110,570,-16 115,542,-6',{shape:'round',uvU:2}],
+    ['bu',.096,.106,1,.50,.18,.62,'106,574,10 118,535,16 124,498,14 128,466,6',{shape:'round'}],
+    ['bk',.096,.098,1,.50,.18,.62,'91,562,9 103,525,16 114,492,14 123,466,6',{shape:'round'}],
+    ['br',.082,.074,1,.50,.16,.62,'118,524,2 129,496,7 131,472,6 129,456,5',{shape:'round'}],
+    ['brr',.112,.094,1,.32,.18,.62,'129,492,3 141,452,9 149,402,9 154,348,5',{shape:'ridge'}],
+    [0,.126,.102,1,.42,.18,.62,'120,470,-3 132,430,-4 143,388,-2 150,348,0',{shape:'round'}],
+    ['tu',.110,.108,1,.50,.18,.62,'96,568,-9 105,532,-19 116,496,-17 126,466,-9',{shape:'round'}],
+    ['tl',.092,.098,1,.50,.18,.62,'113,566,-7 125,532,-15 130,498,-13 129,470,-9',{shape:'round'}],
+    ['tm',.086,.076,1,.50,.18,.62,'106,514,-11 114,492,-16 121,476,-14 126,464,-9',{shape:'round'}],
+    ['ka',.134,.072,0,.50,.05,.24,'13,534,35 14,520,38 14,505,33',{shape:'arch',uvU:2}],
+    ['ka',.134,.072,0,.50,.05,.24,'13,502,33 14,488,35 14,474,28',{shape:'arch',uvU:2}],
+    ['ka',.134,.072,0,.50,.05,.24,'13,471,28 14,457,30 14,443,26',{shape:'arch',uvU:2}],
+    ['ka',.134,.072,0,.50,.05,.24,'13,440,26 12,404,29 7,360,27',{shape:'arch',uvU:2}],
+    ['ob',.188,.076,0,.48,.06,.34,'54,515,22 47,472,24 38,426,25 26,376,29',{shape:'arch',uvU:3}],
+    [0,.068,.045,0,.50,.10,.35,'52,538,24 64,528,15 72,516,4',{shape:'flat'}],
+    [0,.068,.045,0,.50,.10,.35,'52,520,25 64,510,16 71,498,5',{shape:'flat'}],
+    ['lat',.340,.082,0,.52,.08,.34,'16,435,-24 44,480,-29 68,528,-25 84,568,-11',{shape:'arch',wScale:[1.1,.68],uvU:3}],
+    ['os',.226,.074,0,.48,.08,.34,'4,518,-33 24,548,-39 48,566,-36 66,576,-29',{shape:'flat',uvU:3}],
+    ['ut',.158,.094,0,.48,.08,.34,'5,668,-16 20,638,-24 52,622,-17 86,612,-6',{shape:'arch',uvU:2}],
+    ['as',.126,.088,0,.50,.08,.34,'13,512,-28 15,468,-26 14,424,-29 12,384,-31',{shape:'round',uvU:2}],
+    [0,.198,.070,0,.50,.12,.35,'36,592,-37 62,582,-34 90,562,-21',{shape:'flat'}],
+    [0,.054,.050,0,.50,.15,.60,'20,680,-1 13,648,14 5,612,23',{shape:'ridge'}],
+    ['hf',.074,.064,2,.50,.16,.62,'39,396,28 28,368,29 22,336,21',{shape:'round'}],
+    ['gm',.292,.174,2,.50,.06,.48,'8,392,-28 28,370,-38 46,348,-31 56,326,-16',{shape:'arch',uvU:3}],
+    ['gmd',.196,.102,2,.50,.06,.48,'26,412,-24 48,396,-22 60,372,-12 62,348,-4',{shape:'arch',uvU:2}],
+    ['qr',.146,.126,2,.45,.16,.62,'44,376,25 43,318,31 42,262,28 42,214,18',{shape:'ridge',uvU:2}],
+    ['qv',.162,.142,2,.48,.16,.62,'59,362,6 64,306,12 58,254,14 49,214,12',{shape:'round',uvU:2}],
+    ['qv',.128,.122,2,.58,.16,.62,'34,278,14 26,248,18 28,224,18 34,205,13',{shape:'round',uvU:2}],
+    [0,.048,.050,2,.50,.15,.62,'55,378,28 36,315,30 28,255,21 28,200,8',{shape:'round'}],
+    [0,.095,.075,2,.50,.14,.55,'60,388,10 64,358,10 64,330,6',{shape:'flat'}],
+    ['add',.158,.128,2,.45,.16,.62,'12,356,4 17,310,6 25,264,4 33,218,0',{shape:'round',uvU:2}],
+    ['ham',.134,.126,2,.46,.18,.62,'29,346,-19 26,296,-24 27,242,-20 30,196,-12',{shape:'round',uvU:2}],
+    ['ham',.134,.126,2,.46,.18,.62,'45,346,-20 53,296,-24 55,242,-20 52,196,-12',{shape:'round',uvU:2}],
+    ['gas',.116,.122,2,.34,.18,.62,'36,214,-9 34,174,-21 39,138,-16 44,104,-8',{shape:'round'}],
+    ['gas',.105,.112,2,.34,.18,.62,'50,214,-9 55,176,-19 52,140,-14 48,104,-8',{shape:'round'}],
+    ['sol',.146,.086,2,.45,.18,.62,'45,168,-7 47,122,-10 47,76,-8 46,38,-6',{shape:'flat'}],
+    [0,.086,.074,2,.45,.18,.62,'52,195,9 54,148,13 50,94,12 46,38,8',{shape:'ridge'}]
+  ];
+  MDEF.forEach(([k,w,d,a,c,tf,p,q,opts])=>muscle(k,w,d,[to,arm,leg][a],c,tf,p,q.split(' ').map(s=>s.split(',').map(n=>n/100)),opts));
+
+  // Ray-triangle picking (zero WebGL readPixels overhead)
+  const hitAt=(cx,cy)=>{
+    const b=c.getBoundingClientRect();if(!b.width||!b.height)return null;
+    const nx=(cx-b.left)/b.width*2-1,ny=1-(cy-b.top)/b.height*2,asp=b.width/b.height,tF=Math.tan(17*Math.PI/180);
+    // Ray in camera space -> world space -> model space (undo rotY)
+    const rx=nx*asp*tF,ry=ny*tF,rz=-1,rl=Math.hypot(rx,ry,rz);
+    const dx=rx/rl,dy=ry/rl,dz=rz/rl,cr=Math.cos(-rot),sr=Math.sin(-rot);
+    const ox=px*cr+dist*sr,oy=ty,oz=-px*sr+dist*cr;
+    const rdx=dx*cr+dz*sr,rdy=dy,rdz=-dx*sr+dz*cr;
+    let bestT=1e9,bestK=null;
+    for(const m of parts){
+      const s=m.sx,ab=m.aabb;
+      const x0=s>0?ab[0]:-ab[3],x1=s>0?ab[3]:-ab[0];
+      const tx1=(x0-ox)/(rdx||1e-9),tx2=(x1-ox)/(rdx||1e-9);
+      const ty1=(ab[1]-oy)/(rdy||1e-9),ty2=(ab[4]-oy)/(rdy||1e-9);
+      const tz1=(ab[2]-oz)/(rdz||1e-9),tz2=(ab[5]-oz)/(rdz||1e-9);
+      const tmin=Math.max(Math.min(tx1,tx2),Math.min(ty1,ty2),Math.min(tz1,tz2));
+      const tmax=Math.min(Math.max(tx1,tx2),Math.max(ty1,ty2),Math.max(tz1,tz2));
+      if(tmax<0||tmin>tmax||tmin>bestT)continue;
+      const p=m.pos,ix=m.idx;
+      for(let i=0;i<ix.length;i+=3){
+        const a=ix[i]*3,b2=ix[i+1]*3,c2=ix[i+2]*3;
+        const v0x=p[a]*s,v0y=p[a+1],v0z=p[a+2];
+        const e1x=p[b2]*s-v0x,e1y=p[b2+1]-v0y,e1z=p[b2+2]-v0z;
+        const e2x=p[c2]*s-v0x,e2y=p[c2+1]-v0y,e2z=p[c2+2]-v0z;
+        const hx=rdy*e2z-rdz*e2y,hy=rdz*e2x-rdx*e2z,hz=rdx*e2y-rdy*e2x;
+        const det=e1x*hx+e1y*hy+e1z*hz;if(Math.abs(det)<1e-7)continue;
+        const inv=1/det,sx2=ox-v0x,sy2=oy-v0y,sz2=oz-v0z;
+        const u=(sx2*hx+sy2*hy+sz2*hz)*inv;if(u<0||u>1)continue;
+        const qx=sy2*e1z-sz2*e1y,qy=sz2*e1x-sx2*e1z,qz=sx2*e1y-sy2*e1x;
+        const v=(rdx*qx+rdy*qy+rdz*qz)*inv;if(v<0||u+v>1)continue;
+        const t=(e2x*qx+e2y*qy+e2z*qz)*inv;
+        if(t>0.1&&t<bestT){bestT=t;bestK=m.k}
+      }
+    }
+    return bestK;
+  };
+
+  const P=new Map();let moved=0;
+  c.style.webkitUserSelect=c.style.userSelect='none';c.style.webkitTouchCallout='none';c.oncontextmenu=e=>e.preventDefault();
+  let timer,held=null;const release=()=>{clearTimeout(timer);held?.remove();held=null};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);release();if(!P.size){moved=0;const x=e.clientX,y=e.clientY;timer=setTimeout(()=>{const k=hitAt(x,y);if(k){held=popup(k);moved=99}},400)}P.set(e.pointerId,[e.clientX,e.clientY])};
+  c.onpointermove=e=>{const o=P.get(e.pointerId);if(!o){c.style.cursor=hitAt(e.clientX,e.clientY)?'pointer':'grab';return}
+  const n=[e.clientX,e.clientY],dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);if(held)return;if(moved>8)clearTimeout(timer);
+  if(P.size===1){if(Math.abs(dx)>=Math.abs(dy))rot+=dx*.012;else document.querySelector('main').scrollTop-=dy}else{const q=[...P].find(p=>p[0]!==e.pointerId)[1],was=Math.hypot(o[0]-q[0],o[1]-q[1]),is=Math.hypot(n[0]-q[0],n[1]-q[1]);if(is){const u=.63*dist/c.clientHeight/2;px=Math.max(-2.5,Math.min(2.5,px-dx*u));ty=Math.max(.3,Math.min(7.3,ty+dy*u));zoom(was/is);moved+=20}}
+  P.set(e.pointerId,n);draw()};
+  c.onpointerup=e=>{release();P.delete(e.pointerId);if(moved>8||P.size)return;const k=hitAt(e.clientX,e.clientY);if(k)pick(k)};
+  c.onpointercancel=e=>{release();P.delete(e.pointerId)};c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  c.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.1:.9)},{passive:false});addEventListener('resize',draw);
+  draw();
+}
+function popup(k){const a=new Date($('date').value+'T00:00:00Z');a.setUTCDate(a.getUTCDate()-(a.getUTCDay()+6)%7);const iso=d=>d.toISOString().slice(0,10),from=iso(a),to=iso(new Date(+a+6*864e5));
+const box=el('div',null,'box'),list=[];let total=0;
+for(const l of logs.filter(l=>l.d>=from&&l.d<=to).sort((x,y)=>x.d.localeCompare(y.d))){const w=E.find(e=>e.n===l.ex)?.w[k];if(!w)continue;total+=w*ns(l);list.push(el('div',`${l.d.slice(5).split('-').reverse().join('.')} · ${l.ex}: ${ns(l)} set (${w===1?'Maksimum':w===.5?'Yüksek':'Az'})`),el('div',fmt(l.s),'mut'))}
+box.append(el('h2',M[k]),el('b',`Bu Hafta: ${+total.toFixed(2)} Etkili Set`),...list);if(!list.length)box.append(el('div','Bu hafta bu kası çalıştırmadın.','mut'));
+box.style.cssText='position:fixed;z-index:20;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:60%;overflow:hidden;pointer-events:none;border:1px solid var(--line);box-shadow:0 8px 30px #0008';document.body.append(box);return box}
+function zoom(f){dist=Math.max(4,Math.min(20,dist*f));draw()}
+function tab(n){view=n;sel=null;for(const i of[1,3]){$('p'+i).hidden=i!==n;$('t'+i).setAttribute('aria-pressed',i===n)}$('info').textContent='Yana sürükle: döndür. İki parmakla zoom. Kasa dokun: adını gör.';show()}
+$('t3').onclick=()=>tab(3);$('t1').onclick=()=>tab(1);$('zin').onclick=()=>zoom(.8);$('zout').onclick=()=>zoom(1.25);
+let px=0;
+$('front').onclick=()=>{px=0;rot=0;dist=13;ty=3.8;draw()};$('back').onclick=()=>{px=0;rot=Math.PI;dist=13;ty=3.8;draw()};
+const GRP=[['Göğüs','uc gc'],['Sırt','lat os'],['Ön omuz','on'],['Yan omuz','yan'],['Arka omuz','ark'],['Biceps','bu bk br'],['Triceps','tu tl tm'],['Quadriceps','qr qv'],['Hamstring','ham'],['Kalça','gm gmd'],['İç bacak','add'],['Baldır','gas sol'],['Karın','ka ob'],['Üst trapez','ut'],['Alt sırt','as'],['Ön kol','brr'],['Hip flexor','hf']];
+let goal={};try{goal=JSON.parse(localStorage.getItem('kas-hedef'))||{}}catch(e){}
+function week(){const a=new Date($('date').value+'T00:00:00Z');if(isNaN(a))return;a.setUTCDate(a.getUTCDate()-(a.getUTCDay()+6)%7);const z=new Date(+a+6*864e5),iso=d=>d.toISOString().slice(0,10),tr=d=>iso(d).slice(5).split('-').reverse().join('.');
+$('range').textContent=tr(a)+' – '+tr(z);const wl=logs.filter(l=>l.d>=iso(a)&&l.d<=iso(z));weekTot=tally(wl);
+const rows=GRP.map(([n,ks])=>{let sum=0;for(const l of wl){const e=E.find(e=>e.n===l.ex);if(e)sum+=ns(l)*Math.max(0,...ks.split(' ').map(k=>e.w[k]||0))}return{n,sum,g:goal[low(n)]??10}}).sort((x,y)=>(y.g-y.sum)/(y.g||1)-(x.g-x.sum)/(x.g||1));
+$('week').textContent='';for(const r of rows){const b=el('div',null,'box'),h=el('div',null,'row'),i=el('input'),bar=el('div',null,'bar'),f=el('i'),left=Math.max(0,r.g-r.sum);
+i.type='number';i.min=0;i.value=r.g;i.setAttribute('aria-label',r.n+' hedef set');i.onchange=()=>{goal[low(r.n)]=Math.max(0,+i.value||0);try{localStorage.setItem('kas-hedef',JSON.stringify(goal))}catch(e){}week()};
+h.append(el('b',r.n),el('span',(left?+left.toFixed(2)+' set eksik':'Tamam ✓')+' · '+ +r.sum.toFixed(2)+' /','mut'),i);h.children[1].style.marginLeft='auto';
+f.style.cssText=`width:${r.g?Math.min(100,r.sum/r.g*100):100}%;background:${left?r.sum<r.g/2?'var(--max)':'var(--hi)':'#22a065'}`;bar.append(f);b.append(h,bar);$('week').append(b)}}
+function shift(n){const d=new Date($('date').value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);$('date').value=d.toISOString().slice(0,10);$('date').onchange()}
+let sw=null,busy=false;const mn=document.querySelector('main'),days=()=>view===3?7:1;
+function peek(dir){mn.style.transform='';const b=mn.getBoundingClientRect(),top=mn.scrollTop,n=dir*days();
+shift(n);const g=mn.cloneNode(true),gc=g.querySelector('canvas');if(R){draw();gc.width=$('c').width;gc.height=$('c').height;gc.getContext('2d')?.drawImage($('c'),0,0)}shift(-n);
+g.setAttribute('aria-hidden','true');g.style.cssText=`position:fixed;margin:0;pointer-events:none;background:var(--bg);left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
+document.body.append(g);g.scrollTop=mn.scrollTop=top;return{g,dir,w:b.width}}
+function move(p,x){mn.style.transform=`translateX(${x}px)`;p.g.style.transform=`translateX(${x+p.dir*p.w}px)`}
+function settle(p,x,go){busy=true;const to=go?-p.dir*p.w:0,o={duration:250,easing:'ease-out',fill:'forwards'},tx=v=>({transform:`translateX(${v}px)`});
+p.g.animate([tx(x+p.dir*p.w),tx(to+p.dir*p.w)],o);const m=mn.animate([tx(x),tx(to)],o);
+m.onfinish=()=>{if(go)shift(p.dir*days());m.cancel();mn.style.transform='';p.g.remove();busy=false}}
+function slide(dir){if(!busy&&!editId)settle(peek(dir),0,true)}
+mn.addEventListener('touchstart',e=>{sw=!busy&&!editId&&e.touches.length===1&&!e.target.closest('canvas,input,select,button')?{x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,axis:0,p:null}:null},{passive:true});
+function end(cancel){if(!sw)return;const{p,dx}=sw;sw=null;if(p)settle(p,dx,!cancel&&Math.abs(dx)>70&&dx*p.dir<0)}
+mn.addEventListener('touchmove',e=>{if(!sw)return;if(e.touches.length>1)return end(true);
+const dx=e.touches[0].clientX-sw.x,dy=e.touches[0].clientY-sw.y;if(!sw.axis&&Math.hypot(dx,dy)>10)sw.axis=Math.abs(dx)>1.5*Math.abs(dy)?'x':'y';
+if(sw.axis!=='x')return;e.preventDefault();const dir=dx<0?1:-1;if(sw.p?.dir!==dir){sw.p?.g.remove();sw.p=peek(dir)}sw.dx=dx;move(sw.p,dx)},{passive:false});
+mn.addEventListener('touchend',()=>end());mn.addEventListener('touchcancel',()=>end(true));
+$('prev').onclick=()=>slide(-1);$('next').onclick=()=>slide(1);
+let view=1,dayTot={},weekTot={};
+const low=x=>x.toLocaleLowerCase('tr');
+goal=Object.fromEntries(Object.entries(goal).map(([k,v])=>[low(k),v]));
+const cap=x=>x.replace(/(^|[\s(])(?!ve )(\p{Ll})/gu,(m,a,c)=>a+c.toLocaleUpperCase('tr')).replace('İliopsoas','Iliopsoas');
+for(const k in M)M[k]=cap(M[k]);for(const g of GRP)g[0]=cap(g[0]);
+function tally(list){const t={};for(const l of list){const e=E.find(e=>e.n===l.ex);if(e)for(const k in e.w){const o=t[k]||={top:0,n:0};o.top=Math.max(o.top,e.w[k]);o.n+=e.w[k]*ns(l)}}return t}
+function show(){levels=view===3?weekTot:dayTot;$('muscles').textContent='';
+for(const[k,t]of Object.entries(levels).sort((a,b)=>b[1].top-a[1].top||b[1].n-a[1].n)){const b=el('button',`${M[k]} ${+t.n.toFixed(2)}`,'chip');b.style.borderColor=`var(--${t.top===1?'max':t.top===.5?'hi':'lo'})`;b.onclick=()=>pick(k);$('muscles').append(b)}
+init3d();paint()}
+const ALIAS={'Glute bridge makinesi (ağırlıklı)':'Hip thrust','Calf raise (Smith)':'Calf raise (smith)'};
+const fixLog=l=>(l.ex=ALIAS[l.ex]||l.ex,l);
+function local(){try{localStorage.setItem(KEY,JSON.stringify(logs));return true}catch(e){return false}}
+let editId=null;
+function stopEdit(){editId=null;$('save').textContent='Kaydet';$('cancel').hidden=true}
+function startEdit(l){editId=l.id;setCat(catOf(l.ex));$('ex').value=l.ex;$('sets').textContent='';l.s.forEach(x=>addSet(x.kg||'',x.r,x.drop));$('save').textContent='Güncelle';$('cancel').hidden=false;$('last').textContent='Düzeltiyorsun: '+l.ex;$('status').textContent='';document.querySelector('main').scrollTo(0,0)}
+async function remove(id){try{if(col)await col.doc(id).delete();logs=logs.filter(l=>l.id!==id);if(id===editId){stopEdit();prefill()}if(!col)local();render()}catch(e){$('status').textContent='Silinemedi, tekrar dene.'}}
+$('save').onclick=async()=>{if(!ready){$('status').textContent='Kayıtlar yükleniyor, birazdan tekrar dene.';return}
+const s=[...$('sets').children].map(r=>{const[a,b]=r.querySelectorAll('input');return{kg:+a.value||0,r:+b.value||0,...(r.dataset.drop&&{drop:1})}}).filter(x=>x.r>0);
+if(!s.length){$('status').textContent='En az bir sete tekrar gir.';return}
+const old=logs.find(x=>x.id===editId),id=old?old.id:'l'+Date.now(),l={d:$('date').value,ex:$('ex').value,s,t:old?old.t:Date.now()};
+$('save').disabled=true;
+try{if(col)await col.doc(id).set(l);logs=logs.filter(x=>x.id!==id).concat({...l,id});
+$('status').textContent=col||local()?(old?'Güncellendi.':'Kaydedildi.'):'Bu cihazda saklanamadı; sayfa kapanınca silinir.';stopEdit();render();prefill()}
+catch(e){$('status').textContent='Kaydedilemedi, tekrar dene.'}
+$('save').disabled=false};
+$('addSet').onclick=()=>addSet();$('drop').onclick=()=>{const l=$('sets').lastElementChild;if(!l){$('status').textContent='Önce bir set ekle.';return}addSet('',8,1)};$('ex').onchange=()=>{if(!editId)prefill()};$('date').onchange=()=>{$('date').blur();if(editId){stopEdit();prefill()}render()};$('cancel').onclick=()=>{stopEdit();prefill()};
+function useLocal(){try{logs=(JSON.parse(localStorage.getItem(KEY))||[]).map(fixLog)}catch(e){}ready=true;prefill();render()}
+(async()=>{prefill();render();
+try{const db=await window.claude?.use('db'),u=await window.claude?.use('user'),id=await u?.id();
+if(!db||!id)return useLocal();
+col=db.collection('data/users/'+id);
+col.onSnapshot(q=>{logs=q.docs.map(d=>fixLog({...d.data(),id:d.id}));const first=!ready;ready=true;render();if(first)prefill()},()=>$('status').textContent='Kayıtlar yüklenemedi. Sayfayı yeniden aç.')}
+catch(e){col=null;useLocal()}})();
+
+$('exp').onclick=()=>{const b=new Blob([JSON.stringify({logs,goal},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kas-gunlugu-yedek.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(Array.isArray(d.logs)){logs=d.logs.map(fixLog);if(d.goal&&typeof d.goal==='object'){goal=d.goal;try{localStorage.setItem('kas-hedef',JSON.stringify(goal))}catch(_){}}if(col){for(const l of logs)await col.doc(l.id).set(l)}else local();render();prefill();$('status').textContent=logs.length+' kayıt yüklendi.'}}catch(_){$('status').textContent='Geçersiz yedek dosyası.'}e.target.value=''};
+</script></body></html>
